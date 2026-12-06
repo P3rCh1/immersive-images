@@ -34,9 +34,9 @@
 
 TUI взаимодействует с сервером по HTTP. Backend генерирует изображения, сохраняет метаданные в PostgreSQL, а PNG — в объектном хранилище S3.
 
-![C4 Context](docs/diagrams/c4-context.svg)
+![C4 Context](docs/diagrams/c4-context.pdf)
 
-![C4 Container](docs/diagrams/c4-container.svg)
+![C4 Container](docs/diagrams/c4-container.pdf)
 
 Расчётная нагрузка: 160 000 запросов в сутки, чтение/запись — 75/25, пиковая интенсивность — 18,5 RPS, трафик API — 21,14 ГБ/сутки, хранение PNG — до 21,9 ТБ за 6 лет без учёта удалений. При десятикратном росте нагрузки предполагается горизонтальное масштабирование backend, оптимизация PostgreSQL и кеширование PNG. Эти значения являются проектными оценками.
 
