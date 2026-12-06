@@ -1,0 +1,465 @@
+% !TeX program = pdflatex
+\documentclass[12pt,a4paper]{article}
+\usepackage[T2A]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english,russian]{babel}
+\usepackage{amsmath}
+\usepackage[left=25mm,right=20mm,top=20mm,bottom=20mm]{geometry}
+\usepackage{graphicx}
+\usepackage{array,longtable,booktabs}
+\usepackage[hidelinks,unicode]{hyperref}
+\DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{3em}
+\setcounter{tocdepth}{2}
+\newcommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+Санкт-Петербургский политехнический университет Петра Великого\\[4pt]
+Институт компьютерных наук и кибербезопасности\\
+Высшая школа программной инженерии
+\vfill
+{\Large\bfseries ОТЧЁТ ПО КУРСОВОМУ ПРОЕКТУ\par}
+\vspace{12pt}
+по дисциплине «Конструирование программного обеспечения»\\[18pt]
+{\LARGE\bfseries Immersive Images — сервис генерации изображений\par}
+\vfill
+\begin{flushright}
+Выполнили студенты группы 5130904/40105:\\
+Смирнов Владислав\\
+Оханцев Владимир\\
+Демёхин Максим\\[12pt]
+Преподаватель: Иванов Александр Сергеевич
+\end{flushright}
+\vfill
+Санкт-Петербург\\2026
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+
+\tableofcontents
+\clearpage
+Курсовой проект по дисциплине «Конструирование программного
+обеспечения», СПбПУ, ИКНИ, Высшая школа программной инженерии, 2026.
+
+\section{Участники}\label{ux443ux447ux430ux441ux442ux43dux438ux43aux438}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Участник & Группа & Вклад \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Смирнов Владислав & 5130904/40105 & Тесты TUI, README, отчёт \\
+Оханцев Владимир & 5130904/40105 & Backend и его тесты \\
+Демёхин Максим & 5130904/40105 & Разработка TUI \\
+\end{longtable}
+
+Преподаватель: Иванов Александр Сергеевич. Репозиторий:
+\href{https://github.com/P3rCh1/immersive-images}{immersive-images}.
+
+\section{Определение
+проблемы}\label{ux43eux43fux440ux435ux434ux435ux43bux435ux43dux438ux435-ux43fux440ux43eux431ux43bux435ux43cux44b}
+
+Создание оригинальных абстрактных изображений вручную требует времени и
+навыков работы с графическими редакторами. Пользователю сложно
+воспроизводить понравившиеся результаты и систематизировать созданные
+изображения вместе с параметрами их генерации.
+
+\section{Требования}\label{ux442ux440ux435ux431ux43eux432ux430ux43dux438ux44f}
+
+\subsection{Пользовательские
+истории}\label{ux43fux43eux43bux44cux437ux43eux432ux430ux442ux435ux43bux44cux441ux43aux438ux435-ux438ux441ux442ux43eux440ux438ux438}
+
+\begin{itemize}
+\tightlist
+\item
+  US-1. Как пользователь, я хочу создать изображение с выбранными
+  параметрами и начальным числом (seed), чтобы получить индивидуальный
+  результат без ручного рисования.
+\item
+  US-2. Как пользователь, я хочу просматривать список созданных
+  изображений, их параметры и открывать PNG, чтобы возвращаться к
+  понравившимся результатам.
+\item
+  US-3. Как пользователь, я хочу удалять ненужные изображения, чтобы
+  поддерживать порядок в коллекции.
+\end{itemize}
+
+Критерии приёмки: US-1 --- корректный запрос возвращает идентификатор и
+параметры созданного изображения; US-2 --- сохранённое изображение
+доступно по UUID, содержимое возвращается в PNG; US-3 --- после удаления
+метаданные недоступны. Переименование и курсорная пагинация
+предусмотрены API, но не заявляются как реализованные функции интерфейса
+TUI.
+
+Генерация выполняется процедурно, без нейросети: seed определяет
+псевдослучайное состояние, а геометрия, палитра, размеры, масштаб и
+дополнительный эффект задают внешний вид. TUI позволяет получать seed из
+движения мыши. Сервер проверяет параметры; при отсутствии необязательных
+настроек применяет значения по умолчанию. Авторизация и персональные
+коллекции в текущей реализации не предусмотрены.
+
+\subsection{Нефункциональные
+требования}\label{ux43dux435ux444ux443ux43dux43aux446ux438ux43eux43dux430ux43bux44cux43dux44bux435-ux442ux440ux435ux431ux43eux432ux430ux43dux438ux44f}
+
+Проектные цели (не результаты нагрузочного тестирования): 10 000
+активных пользователей в сутки, хранение неудалённых изображений 6 лет,
+корректная обработка ошибок, сохранение метаданных и PNG между
+перезапусками. Целевые задержки API приведены в разделе 6. Доступность
+внешнего S3 является зависимостью системы.
+
+\section{Оценка
+нагрузки}\label{ux43eux446ux435ux43dux43aux430-ux43dux430ux433ux440ux443ux437ux43aux438}
+
+Допущения: каждый пользователь создаёт 2 изображения, выполняет 5
+запросов списка, 3 запроса метаданных, 4 скачивания, 1 переименование и
+1 удаление в сутки. Средний PNG --- 0,5 МБ, метаданные --- 1 КБ на
+запись, ответ списка --- 20 КБ, прочие JSON-запросы и ответы вместе ---
+до 2 КБ на операцию. Используются десятичные единицы. Пиковый
+коэффициент --- 10 относительно среднего.
+
+\begin{longtable}[]{@{}lrr@{}}
+\toprule
+Операция & В сутки & Среднее RPS \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Создание & 20 000 & 0,231 \\
+Список & 50 000 & 0,579 \\
+Метаданные & 30 000 & 0,347 \\
+Скачивание & 40 000 & 0,463 \\
+Переименование & 10 000 & 0,116 \\
+Удаление & 10 000 & 0,116 \\
+Всего & 160 000 & 1,852 \\
+\end{longtable}
+
+Чтение: 120 000 операций, запись: 40 000; R/W = 3:1 (75\%/25\%).
+Health-check и повторные запросы не включены. Пиковая нагрузка --- около
+18,5 RPS, в том числе 2,31 генерации/с.
+
+Внешний трафик API: 40 000 × 0,5 МБ + 50 000 × 20 КБ + 70 000 × 2 КБ =
+21,14 ГБ/сутки (около 1,96 Мбит/с в среднем и 19,6 Мбит/с в пик). Трафик
+между backend и S3: около 30 ГБ/сутки (10 ГБ загрузок и 20 ГБ чтений),
+без учёта повторов и протокольных накладных расходов.
+
+Консервативная оценка хранения без вычета удалений: 20 000 × 365 × 6 =
+43,8 млн изображений; PNG --- 21,9 ТБ; метаданные --- 43,8 ГБ. С
+резервом 30\%: 28,47 ТБ в S3 и 56,94 ГБ для метаданных. Резервные копии,
+WAL, реплики и фактические индексы требуют дополнительного места. Размер
+PNG и записи следует уточнить измерениями. Автоматическая политика
+шестилетнего хранения не реализована.
+
+\section{Архитектура и детальное
+проектирование}\label{ux430ux440ux445ux438ux442ux435ux43aux442ux443ux440ux430-ux438-ux434ux435ux442ux430ux43bux44cux43dux43eux435-ux43fux440ux43eux435ux43aux442ux438ux440ux43eux432ux430ux43dux438ux435}
+
+\subsection{C4 ---
+контекст}\label{c4-ux43aux43eux43dux442ux435ux43aux441ux442}
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth,height=0.65\textheight,keepaspectratio]{diagrams/c4-context.pdf}
+\caption{C4 Context}
+\end{figure}
+
+Пользователь взаимодействует с Immersive Images; внешняя система
+Selectel S3 хранит PNG. PostgreSQL входит в границы проектируемой
+системы.
+
+\subsection{C4 ---
+контейнеры}\label{c4-ux43aux43eux43dux442ux435ux439ux43dux435ux440ux44b}
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth,height=0.65\textheight,keepaspectratio]{diagrams/c4-container.pdf}
+\caption{C4 Container}
+\end{figure}
+
+TUI (C++17, FTXUI, CPR, nlohmann/json) обращается к Go backend по
+HTTP/JSON. Backend использует PostgreSQL для метаданных, встроенный
+процедурный генератор для PNG и S3-совместимое хранилище Selectel для
+бинарных объектов. Генератор является модулем backend, а не отдельным
+сервисом. OpenAPI описывает контракты; CMake собирает клиент, Docker
+Compose --- серверное окружение.
+
+При создании backend валидирует запрос, генерирует PNG, записывает
+метаданные, загружает объект в S3 и отмечает запись как загруженную. При
+ошибке загрузки предпринимается компенсирующее удаление записи. При
+удалении метаданных удаление объекта выполняется асинхронно; общей
+транзакции PostgreSQL и S3 нет. Возможны рассогласования при сбоях, для
+промышленной эксплуатации необходимы повторные попытки и сверка
+объектов.
+
+\section{REST API}\label{rest-api}
+
+Базовый адрес локального backend: \texttt{http://localhost:8080/v1}.
+Контракты: \href{../swagger/openapi.yaml}{openapi.yaml},
+\href{../swagger/components.yaml}{components.yaml}. Задержки ---
+предлагаемые цели p95 при расчётной нагрузке, а не измерения.
+
+\begin{longtable}{@{}p{4.5cm}p{3.4cm}p{1.3cm}p{3cm}p{1.4cm}@{}}
+\toprule
+\begin{minipage}[b]{\linewidth}\raggedright
+Метод и путь (относительно /v1)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Назначение
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Успех
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ошибки
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+p95
+\end{minipage} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+GET /healthz & Проверка состояния & 200 & --- & 100 мс \\
+POST /images & Генерация & 201 & 400, 500, 503 & 5 с \\
+GET /images & Список, limit и start & 200 & 400, 500 & 300 мс \\
+GET /images/\{uuid\} & Метаданные & 200 & 404, 500 & 200 мс \\
+PUT /images/\{uuid\} & Переименование & 200 & 400, 404, 500, 503 & 300
+мс \\
+DELETE /images/\{uuid\} & Удаление & 204 & 404, 500, 503 & 300 мс \\
+GET /images/\{uuid\}/\allowbreak content & PNG & 200 & 404, 500 & 1 с \\
+\end{longtable}
+
+Пример POST /images:
+
+{\small
+\begin{verbatim}
+{
+  "name": "Ocean",
+  "seed": 12345,
+  "settings": {
+    "style": "RINGS",
+    "palette": "OCEAN",
+    "width": 512,
+    "height": 512,
+    "scale": 3
+  }
+}
+\end{verbatim}
+}
+
+Ответ ImageMeta содержит uuid, name, created\_at, seed, settings. Список
+содержит items, total, limit и необязательный next (курсор следующей
+страницы). PUT принимает объект с полем name. Ошибки возвращаются в
+формате \texttt{\{"error":\{"message":"..."\}\}}. PNG неизменяем после
+генерации, поэтому допускает кеширование.
+
+Геометрии: PATCHES, SPOTS, RINGS, TERRACES, WAVES, MOTTLED. Палитры:
+NEON, DARK, TOXIC, RAINBOW, OCEAN, LAVA, MONO. Эффекты: PIXEL, BLUR. По
+серверной конфигурации размеры 64--1024 пикселей, масштаб 0,5--10, по
+умолчанию 256×256, PATCHES, NEON, масштаб 3. Mock-сервер использует
+другие значения по умолчанию; его результаты не подтверждают серверные
+defaults.
+
+\section{База
+данных}\label{ux431ux430ux437ux430-ux434ux430ux43dux43dux44bux445}
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth,height=0.65\textheight,keepaspectratio]{diagrams/database.pdf}
+\caption{Схема базы данных}
+\end{figure}
+
+Миграция:
+\href{../backend/migrations/20260923215647-images.sql}{images.sql}. Таблица
+images хранит UUIDv7 (первичный ключ), имя, размер файла, seed, стиль,
+палитру, необязательный эффект, ширину, высоту, масштаб, дату создания и
+признак uploaded. PNG хранится отдельно в S3.
+
+Первичный ключ обеспечивает индексированный поиск по UUID и позволяет
+использовать курсорную пагинацию. Отделение бинарных объектов уменьшает
+нагрузку на PostgreSQL. При 43,8 млн записей необходимо проверить планы
+запросов EXPLAIN ANALYZE, особенно подсчёт total и выборку загруженных
+записей. Дополнительный частичный индекс по id для uploaded=true и
+оптимизация подсчёта --- предложения после измерений, а не существующие
+индексы. Соответствие целевым задержкам пока не доказано нагрузочным
+тестом.
+
+\section{Масштабирование в 10
+раз}\label{ux43cux430ux441ux448ux442ux430ux431ux438ux440ux43eux432ux430ux43dux438ux435-ux432-10-ux440ux430ux437}
+
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth,height=0.65\textheight,keepaspectratio]{diagrams/scaling.pdf}
+\caption{Предлагаемая архитектура масштабирования}
+\end{figure}
+
+При 100 000 пользователей в сутки ожидается 1,6 млн операций/сутки,
+18,52 RPS в среднем, 185,2 RPS в пик, до 23,15 генерации/с. Трафик API
+--- 211,4 ГБ/сутки, S3 --- 300 ГБ/сутки; шестилетнее хранение без
+удалений --- 219 ТБ PNG и 438 ГБ метаданных без резерва.
+
+Предлагается балансировщик перед несколькими экземплярами backend,
+ограничение параллельной генерации, пул соединений PostgreSQL, реплика
+для допустимых чтений, кеширование неизменяемых PNG. Количество
+экземпляров определяется нагрузочным тестом: при среднем времени
+генерации 1 с и целевой загрузке 70\% требуется примерно 34 параллельных
+слота (23,15 / 0,7 с округлением вверх). Это не число серверов. При
+необходимости выделяется очередь генерации с изменением API, а также
+механизм надёжного удаления объектов. Все элементы масштабирования
+являются проектными предложениями, не текущей реализацией.
+
+\section{Кодирование и
+отладка}\label{ux43aux43eux434ux438ux440ux43eux432ux430ux43dux438ux435-ux438-ux43eux442ux43bux430ux434ux43aux430}
+
+Backend расположен в \texttt{backend/}, TUI --- в \texttt{tui/},
+спецификация --- в \texttt{swagger/}. Backend разделён на
+HTTP-обработчики, генератор, слой доступа к PostgreSQL и объектному
+хранилищу. TUI разделён на интерфейс, API-клиент, модели и утилиты.
+Разработка выполняется в Git; вклад участников указан в разделе 1. Перед
+сдачей следует проверить историю коммитов всех участников и наличие
+тестовой ветки в итоговом репозитории.
+
+\section{Модульное
+тестирование}\label{ux43cux43eux434ux443ux43bux44cux43dux43eux435-ux442ux435ux441ux442ux438ux440ux43eux432ux430ux43dux438ux435}
+
+Backend: Go testing, Testify, Mockery; проверяются HTTP-обработчики с
+подменой DB/S3, валидация, ошибки, генератор. Запуск:
+\texttt{cd\ backend\ \&\&\ make\ unit-tests}. Результат запуска backend
+в рамках данного отчёта не подтверждён.
+
+TUI: GoogleTest и CTest. Плановый состав набора --- 136 unit-тестов:
+MouseTracker (15), ParseUtils (20), PlatformUtils (12), перечисления
+(21), настройки (26), модели изображений (30), ошибки API (12).
+Проверяются границы буфера, воспроизводимость seed, преобразование
+чисел, очистка имён файлов, JSON и ошибочные входные данные. Фактическое
+число тестов следует сверить с CTest перед сдачей.
+
+\section{Интеграционное
+тестирование}\label{ux438ux43dux442ux435ux433ux440ux430ux446ux438ux43eux43dux43dux43eux435-ux442ux435ux441ux442ux438ux440ux43eux432ux430ux43dux438ux435}
+
+Backend: acceptance-тесты PostgreSQL запускаются в Docker Compose
+(\texttt{cd\ backend\ \&\&\ make\ acc-tests}), проверяют операции
+хранения и транзакции. TUI: 24 запланированных HTTP-теста ApiClient с
+Python mock-сервером на 127.0.0.1:18080; CTest fixtures запускают и
+останавливают сервер. Проверяются создание, чтение, список, пагинация,
+скачивание, переименование, удаление и ошибки. Сценарий US-1/US-2 разбит
+на проверки создания, получения метаданных и PNG; US-3 проверяется
+удалением и последующим запросом отсутствующего UUID. Это интеграция
+HTTP-клиента с имитацией API, не сквозной тест реального Go backend,
+PostgreSQL и S3. Для подтверждения полной пользовательской истории на
+реальном стеке необходим отдельный прогон.
+
+\subsection{Покрытие
+TUI}\label{ux43fux43eux43aux440ux44bux442ux438ux435-tui}
+
+Измерено GCOV 15.2.0 и LCOV, только файлы \texttt{tui/src/}:
+
+\begin{longtable}[]{@{}lrr@{}}
+\toprule
+Файл & Строки & Функции \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+api\_client.cpp & 92,0\% & 100\% \\
+api\_client.hpp & 100\% & --- \\
+main.cpp & 0\% & 0\% \\
+models/enums.cpp & 100\% & 100\% \\
+models/error.hpp & 100\% & 100\% \\
+models/image.hpp & 100\% & 100\% \\
+models/settings.hpp & 100\% & 100\% \\
+ui/app.cpp & 0\% & 0\% \\
+ui/app.hpp & 0\% & 0\% \\
+utils/mouse\_tracker.cpp & 100\% & 100\% \\
+utils/parse\_utils.cpp & 100\% & 100\% \\
+utils/platform\_utils.cpp & 21,2\% & 20\% \\
+Всего & 42,7\% (224/525) & 50,7\% (34/67) \\
+\end{longtable}
+
+Без UI и main: 224/257 = 87,2\% строк, 34/38 = 89,5\% функций. Это
+дополнительный показатель, не замена общему. При сборе LCOV
+использовался \texttt{-\/-ignore-errors\ inconsistent}; предупреждения
+ограничивают точность, особенно для функций. Покрытие ветвей не
+измерялось. UI и системный просмотрщик не автоматизированы. Возможные
+дефекты повторной десериализации optional и различий сериализации
+передаются автору TUI для согласования; дополнительные исправления не
+включены в план.
+
+\section{Сборка и
+запуск}\label{ux441ux431ux43eux440ux43aux430-ux438-ux437ux430ux43fux443ux441ux43a}
+
+Требуются Git, Docker с Compose v2, Make, доступ к настроенному S3 и
+действительные ключи. Для клиента --- Linux/WSL, CMake, компилятор
+C++17, Python 3 и библиотеки curl/OpenSSL. Не публикуйте секретные ключи
+в Git.
+
+{\small
+\begin{verbatim}
+git clone https://github.com/P3rCh1/immersive-images.git
+cd immersive-images/backend
+# Configure AWS_SECRET_KEY and AWS_ACCESS_KEY securely.
+docker compose up -d --build
+make migrate
+curl http://localhost:8080/v1/healthz
+\end{verbatim}
+}
+
+В отдельном терминале из корня репозитория:
+
+{\small
+\begin{verbatim}
+sudo apt install -y build-essential cmake \
+  libcurl4-openssl-dev libssl-dev python3
+cd tui
+cmake -S . -B build -DBUILD_TESTING=ON
+cmake --build build -j4
+API_URL=http://localhost:8080/v1 ./build/tui_client
+\end{verbatim}
+}
+
+Тесты TUI (в ветке с тестами):
+
+{\small
+\begin{verbatim}
+ctest --test-dir build -L unit --output-on-failure
+ctest --test-dir build -L integration --output-on-failure
+ctest --test-dir build --output-on-failure
+\end{verbatim}
+}
+
+Ожидается 160 функциональных тестов и 2 служебные операции CTest; порт
+18080 должен быть свободен. Сборка TUI и измерение покрытия выполнены в
+WSL. Compose-конфигурация содержит backend, PostgreSQL и
+debug-контейнер, но не TUI. Полный запуск реального стека с S3 не
+подтверждён; требование сборки всего проекта через Compose необходимо
+согласовать или дополнить контейнеризацией TUI перед сдачей. CI не
+является обязательным по заданию.
+
+\section{Заключение}\label{ux437ux430ux43aux43bux44eux447ux435ux43dux438ux435}
+
+Проект объединяет процедурную генерацию, REST API, реляционное и
+объектное хранение и терминальный интерфейс. Разработаны тесты серверных
+компонентов и клиента; измерено покрытие TUI. Проектные оценки нагрузки,
+масштабирование и целевые задержки требуют экспериментальной проверки.
+
+\subsection{Источники}\label{ux438ux441ux442ux43eux447ux43dux438ux43aux438}
+
+\begin{itemize}
+\tightlist
+\item
+  \href{https://github.com/P3rCh1/immersive-images}{Репозиторий
+  проекта}, исходные файлы и конфигурация ветки master; тесты TUI ---
+  рабочая ветка feature/tui-tests.
+\item
+  \href{https://c4model.com/}{C4 model},
+  \href{https://spec.openapis.org/}{OpenAPI},
+  \href{https://www.postgresql.org/docs/}{PostgreSQL},
+  \href{https://google.github.io/googletest/}{GoogleTest},
+  \href{https://cmake.org/documentation/}{CMake},
+  \href{https://docs.docker.com/compose/}{Docker Compose}.
+\item
+  Задание на курсовой проект по дисциплине «Конструирование программного
+  обеспечения»; предоставленные результаты LCOV.
+\end{itemize}
+
+\end{document}
