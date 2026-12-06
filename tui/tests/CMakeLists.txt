@@ -32,6 +32,8 @@ gtest_discover_tests(tui_unit_tests
 
 # Integration tests
 
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
 add_executable(tui_integration_tests
     integration/api_client_test.cpp
 
@@ -49,11 +51,61 @@ target_link_libraries(tui_integration_tests PRIVATE
     cpr::cpr
 )
 
+# Mock server configuration
+
+set(MOCK_SERVER_SCRIPT
+    "${CMAKE_CURRENT_SOURCE_DIR}/integration/mock_server_control.py"
+)
+
+set(MOCK_SERVER_STATE
+    "${CMAKE_CURRENT_BINARY_DIR}/mock_state"
+)
+
+# Start mock server
+
+add_test(
+    NAME MockServerStart
+    COMMAND
+        ${Python3_EXECUTABLE}
+        "${MOCK_SERVER_SCRIPT}"
+        start
+        "${MOCK_SERVER_STATE}"
+)
+
+set_tests_properties(MockServerStart PROPERTIES
+    FIXTURES_SETUP MockServer
+    LABELS "integration"
+    TIMEOUT 30
+    RUN_SERIAL TRUE
+)
+
+# Integration test discovery
+
 gtest_discover_tests(tui_integration_tests
     PROPERTIES
         LABELS "integration"
+        FIXTURES_REQUIRED MockServer
         RUN_SERIAL TRUE
         TIMEOUT 90
+        ENVIRONMENT "TEST_API_URL=http://127.0.0.1:18080"
+)
+
+# Stop mock server
+
+add_test(
+    NAME MockServerStop
+    COMMAND
+        ${Python3_EXECUTABLE}
+        "${MOCK_SERVER_SCRIPT}"
+        stop
+        "${MOCK_SERVER_STATE}"
+)
+
+set_tests_properties(MockServerStop PROPERTIES
+    FIXTURES_CLEANUP MockServer
+    LABELS "integration"
+    TIMEOUT 15
+    RUN_SERIAL TRUE
 )
 
 
