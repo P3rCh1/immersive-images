@@ -107,5 +107,3 @@ set_tests_properties(MockServerStop PROPERTIES
     TIMEOUT 15
     RUN_SERIAL TRUE
 )
-
-

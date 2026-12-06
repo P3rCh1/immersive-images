@@ -156,4 +156,3 @@ TEST(MouseTrackerTest, SeedIsNonZero) {
         EXPECT_NE(tracker.getSeed(), 0u);
     }
 }
-
