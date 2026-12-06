@@ -5,6 +5,7 @@ add_executable(tui_unit_tests
     unit/enums_test.cpp
     unit/settings_test.cpp
     unit/image_test.cpp
+    unit/error_test.cpp
 
     ../src/utils/mouse_tracker.cpp
     ../src/utils/parse_utils.cpp
@@ -23,4 +24,5 @@ target_link_libraries(tui_unit_tests PRIVATE
 
 include(GoogleTest)
 gtest_discover_tests(tui_unit_tests)
+
 
