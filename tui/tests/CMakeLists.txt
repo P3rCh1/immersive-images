@@ -1,10 +1,11 @@
-
 add_executable(tui_unit_tests
     unit/mouse_tracker_test.cpp
     unit/parse_utils_test.cpp
+    unit/platform_utils_test.cpp
 
     ../src/utils/mouse_tracker.cpp
     ../src/utils/parse_utils.cpp
+    ../src/utils/platform_utils.cpp
 )
 
 target_include_directories(tui_unit_tests PRIVATE
