@@ -1,0 +1,15 @@
+add_executable(tui_unit_tests
+    unit/mouse_tracker_test.cpp
+    ../src/utils/mouse_tracker.cpp
+)
+
+target_include_directories(tui_unit_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+)
+
+target_link_libraries(tui_unit_tests PRIVATE
+    GTest::gtest_main
+)
+
+include(GoogleTest)
+gtest_discover_tests(tui_unit_tests)
