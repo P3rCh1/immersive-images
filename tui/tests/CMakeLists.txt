@@ -3,6 +3,7 @@ add_executable(tui_unit_tests
     unit/parse_utils_test.cpp
     unit/platform_utils_test.cpp
     unit/enums_test.cpp
+    unit/settings_test.cpp
 
     ../src/utils/mouse_tracker.cpp
     ../src/utils/parse_utils.cpp
@@ -16,6 +17,7 @@ target_include_directories(tui_unit_tests PRIVATE
 
 target_link_libraries(tui_unit_tests PRIVATE
     GTest::gtest_main
+    nlohmann_json::nlohmann_json
 )
 
 include(GoogleTest)
