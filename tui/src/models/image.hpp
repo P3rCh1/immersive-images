@@ -73,7 +73,7 @@ namespace models
 
     inline void to_json(nlohmann::json& j, const UpdateImageRequest& r)
     {
-        j = nlohmann::json({ "name", r.name });
+        j = nlohmann::json({ {"name", r.name} });
     }
 }
 
