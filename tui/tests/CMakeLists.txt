@@ -4,6 +4,7 @@ add_executable(tui_unit_tests
     unit/platform_utils_test.cpp
     unit/enums_test.cpp
     unit/settings_test.cpp
+    unit/image_test.cpp
 
     ../src/utils/mouse_tracker.cpp
     ../src/utils/parse_utils.cpp
